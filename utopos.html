@@ -1135,6 +1135,18 @@ let images = geometricPage
     return;
   }
 
+  const ordinaryArchive = !isMap() &&
+    images.length > 1 &&
+    images.every(function (source) {
+      return source.hasAttribute('data-archive-viewer');
+    });
+
+  if (ordinaryArchive) {
+    const panoramic = photo.naturalHeight > 0 &&
+      photo.naturalWidth / photo.naturalHeight > 2;
+    stage.style.alignItems = panoramic ? 'center' : '';
+  }
+
   if (!imageDimensions || !imageDimensions.length) return;
 
   if (window.matchMedia('(max-width: 640px)').matches) {
@@ -1142,10 +1154,24 @@ let images = geometricPage
     return;
   }
 
-  const availableWidth = Math.max(1, stage.clientWidth);
+  const stageStyle = getComputedStyle(stage);
+  const availableWidth = Math.max(1, stage.clientWidth -
+    (ordinaryArchive ? parseFloat(stageStyle.paddingLeft) +
+      parseFloat(stageStyle.paddingRight) : 0));
+
   const availableHeight = Math.max(1, stage.clientHeight);
 
-  const widest = Math.max.apply(null, imageDimensions.map(function (size) {
+  const standardImages = ordinaryArchive
+    ? imageDimensions.filter(function (size) {
+        return size.width / size.height <= 2;
+      })
+    : imageDimensions;
+
+  const referenceImages = standardImages.length
+    ? standardImages
+    : imageDimensions;
+
+  const widest = Math.max.apply(null, referenceImages.map(function (size) {
     return Math.min(
       size.width,
       availableWidth,
@@ -1157,8 +1183,8 @@ let images = geometricPage
     '--site-viewer-frame',
     Math.min(availableWidth, widest) + 'px'
   );
-}  
-    
+}
+
     function requestFooterAlignment() {
       if (footerFrame) return;
       footerFrame = requestAnimationFrame(alignFooter);
