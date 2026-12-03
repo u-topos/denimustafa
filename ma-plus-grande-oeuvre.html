@@ -1861,7 +1861,6 @@ stage.addEventListener('touchcancel', () => {
         exhibitionType:record.getAttribute('data-exhibition-type') || '',
         period:sortYear >= 2022 ? 'After 22' : 'Before 22',
         ratio:Number(record.getAttribute('data-ratio')) || 1.5,
-        needsRatio:!!autoPreview || !Number(record.getAttribute('data-ratio')),
         src:autoPreview || record.getAttribute('data-image') || '',
         location:record.getAttribute('data-location') || '',
         role:record.getAttribute('data-role') || '',
@@ -1872,6 +1871,14 @@ stage.addEventListener('touchcancel', () => {
     const state = {view:'images',category:'All',exhibitionType:'All',period:'All',sort:'Newest'};
     let randomOrder = new Map();
     let resizeTimer;
+    let ratioFrame = 0;
+    function requestRatioRender() {
+      if (ratioFrame) return;
+      ratioFrame = requestAnimationFrame(() => {
+        ratioFrame = 0;
+        if (state.view === 'images') render();
+      });
+    }
     const modes = ['list','details','grid','images'];
     const labels = {
       list:'List / titles only',
@@ -1963,10 +1970,19 @@ stage.addEventListener('touchcancel', () => {
       img.loading='lazy';
       // Simple theme hides img[loading] until the is-loaded class is set.
       // Archive images are created after the theme's initial load handler.
-      img.addEventListener('load', () => img.classList.add('is-loaded'), {once:true});
+      const onLoad = () => {
+        img.classList.add('is-loaded');
+        if (!img.naturalWidth || !img.naturalHeight) return;
+        const actualRatio = img.naturalWidth / img.naturalHeight;
+        if (Math.abs(item.ratio - actualRatio) > 0.001) {
+          item.ratio = actualRatio;
+          if (state.view === 'images') requestRatioRender();
+        }
+      };
+      img.addEventListener('load', onLoad, {once:true});
       img.addEventListener('error', () => console.warn('Archive: image unavailable', img.src), {once:true});
       img.src=item.src;
-      if (img.complete && img.naturalWidth > 0) img.classList.add('is-loaded');
+      if (img.complete && img.naturalWidth > 0) onLoad();
       return img;
     }
     function cardRoot(item,className) {
@@ -2109,18 +2125,6 @@ stage.addEventListener('touchcancel', () => {
     toneSlider.addEventListener('input',event=>applyBackgroundTone(event.target.value));
     applyBackgroundTone(toneSlider.value);
     render();
-    // New records can omit data-ratio; read the actual image proportions automatically.
-    for(const item of entries) {
-      if(!item.needsRatio || !item.src) continue;
-      const probe=new Image();
-      probe.onload=()=>{
-        if(probe.naturalWidth && probe.naturalHeight) {
-          item.ratio=probe.naturalWidth/probe.naturalHeight;
-          if(state.view==='images') render();
-        }
-      };
-      probe.src=item.src;
-    }
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',initArchive08);
   else initArchive08();
