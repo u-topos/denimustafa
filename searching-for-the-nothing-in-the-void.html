@@ -1141,11 +1141,9 @@ let images = geometricPage
       return source.hasAttribute('data-archive-viewer');
     });
 
-  if (ordinaryArchive) {
-    const panoramic = photo.naturalHeight > 0 &&
-      photo.naturalWidth / photo.naturalHeight > 2;
-    stage.style.alignItems = panoramic ? 'center' : '';
-  }
+if (ordinaryArchive) {
+    stage.style.alignItems = 'center';
+}
 
   if (!imageDimensions || !imageDimensions.length) return;
 
