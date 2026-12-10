@@ -1191,8 +1191,17 @@ if (ordinaryArchive) {
     photo.addEventListener('load', requestFooterAlignment);
 
     function display(index) {
-      current = (index + images.length) % images.length;
-      const source = images[current];
+  current = (index + images.length) % images.length;
+  const source = images[current];
+
+  if (images.some(function (item) {
+    return item.hasAttribute('data-site-viewer-zoom-per-frame');
+  })) {
+    dialog.classList.toggle(
+      'site-image-viewer--map',
+      source.hasAttribute('data-site-viewer-zoom')
+    );
+  }
       // Use the original src rather than an automatically downscaled srcset rendition.
       photo.src = source.getAttribute('data-viewer-src') || source.src;
       photo.alt = source.getAttribute('data-viewer-alt') || source.getAttribute('alt') || '';
