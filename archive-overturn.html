@@ -1897,13 +1897,47 @@ stage.addEventListener('touchcancel', () => {
     let randomOrder = new Map();
     let resizeTimer;
     let ratioFrame = 0;
-    function requestRatioRender() {
-      if (ratioFrame) return;
-      ratioFrame = requestAnimationFrame(() => {
-        ratioFrame = 0;
-        if (state.view === 'images') render();
-      });
-    }
+    function renderPreservingPosition() {
+  const host = $('archiveGallery');
+  const cards = Array.from(
+    host.querySelectorAll('.archive-visual-card')
+  );
+  const index = cards.findIndex(
+    card => card.getBoundingClientRect().bottom > 0
+  );
+  const oldTop = index < 0
+    ? 0
+    : cards[index].getBoundingClientRect().top;
+  const oldScroll = window.scrollY;
+
+  render();
+
+  if (oldScroll <= 0) return;
+
+  const next = host.querySelectorAll(
+    '.archive-visual-card'
+  )[index];
+
+  if (next) {
+    window.scrollBy({
+      top: next.getBoundingClientRect().top - oldTop,
+      behavior: 'instant'
+    });
+  } else {
+    window.scrollTo({
+      top: oldScroll,
+      behavior: 'instant'
+    });
+  }
+}
+
+function requestRatioRender() {
+  if (ratioFrame) return;
+  ratioFrame = requestAnimationFrame(() => {
+    ratioFrame = 0;
+    if (state.view === 'images') renderPreservingPosition();
+  });
+}
     const modes = ['list','details','grid','images'];
     const labels = {
       list:'List / titles only',
