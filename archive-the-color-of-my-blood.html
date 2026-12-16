@@ -925,6 +925,23 @@ let images = geometricPage
       return !img.closest('.site-horizontal-gallery, .abstract-structures-strip, .entre22-forest, .entre22-forest-lightbox, [data-site-viewer-exclude]') &&
         !img.hasAttribute('data-site-viewer-exclude');
     });
+    const indexedPage = document.querySelector('.archive-mythorezonance-page');
+const indexedFrames = indexedPage
+  ? Array.from(indexedPage.querySelectorAll(
+      '[data-myth-gallery-index] [data-myth-frame][data-viewer-src]'
+    ))
+  : [];
+
+if (indexedFrames.length) {
+  images = indexedFrames;
+  images.forEach(function (frame) {
+    frame.setAttribute('data-archive-viewer', '1');
+    frame.setAttribute('data-archive-viewer-extra', '1');
+    frame.setAttribute('data-site-viewer-zoom-per-frame', '1');
+    frame.setAttribute('width', frame.getAttribute('data-myth-width'));
+    frame.setAttribute('height', frame.getAttribute('data-myth-height'));
+  });
+}
     // Preserve the page's original images for independent viewer groups.
     const pageImages = images.slice();
     // Biennale: documents are opened only through marginal-note controls.
@@ -1325,7 +1342,31 @@ if (ordinaryArchive) {
         open(i, img);
       });
     });
+if (indexedFrames.length) {
+  indexedPage.querySelectorAll('[data-myth-open]').forEach(function (trigger) {
+    const index = indexedFrames.findIndex(function (frame) {
+      return frame.getAttribute('data-myth-frame') ===
+        trigger.getAttribute('data-myth-open');
+    });
 
+    if (index < 0) return;
+
+    function activate(event) {
+      event.preventDefault();
+      open(index, trigger);
+    }
+
+    trigger.addEventListener('click', activate);
+
+    if (trigger.tagName !== 'BUTTON') {
+      trigger.addEventListener('keydown', function (event) {
+        if (event.key === 'Enter' || event.key === ' ') {
+          activate(event);
+        }
+      });
+    }
+  });
+}
     biennaleTriggers.forEach(function (trigger) {
       const group = trigger.getAttribute('data-biennale-gallery');
       if (!biennaleSets || !Object.prototype.hasOwnProperty.call(biennaleSets, group)) return;
