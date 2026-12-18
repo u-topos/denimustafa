@@ -943,6 +943,16 @@ if (indexedFrames.length) {
     frame.setAttribute('height', frame.getAttribute('data-myth-height'));
   });
 }
+// Optional explicit Archive gallery order; legacy pages remain unchanged.
+    if (!indexedFrames.length && !geometricPage && document.querySelector('.archive-work-page')) {
+      const ranked = images.filter(frame => frame.hasAttribute('data-archive-viewer-order'));
+      const ranks = ranked.map(frame => Number(frame.getAttribute('data-archive-viewer-order')));
+      if (ranked.length && ranks.every(rank => Number.isInteger(rank) && rank >= 1 && rank <= ranked.length) && new Set(ranks).size === ranked.length) {
+        ranked.sort((a, b) => Number(a.getAttribute('data-archive-viewer-order')) - Number(b.getAttribute('data-archive-viewer-order')));
+        let position = 0;
+        images = images.map(frame => frame.hasAttribute('data-archive-viewer-order') ? ranked[position++] : frame);
+      }
+    }
     // Preserve the page's original images for independent viewer groups.
     const pageImages = images.slice();
     // Biennale: documents are opened only through marginal-note controls.
