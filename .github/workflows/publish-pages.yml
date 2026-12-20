@@ -18,13 +18,10 @@ jobs:
       - name: Select publication directory
         id: site_root
         run: |
-          if [ -f site/index.html ]; then
-            test -f site/sitemap.xml
-            echo "path=site" >> "$GITHUB_OUTPUT"
-            if [ -f CNAME ] && [ ! -f site/CNAME ]; then cp CNAME site/CNAME; fi
-          else
-            echo "path=." >> "$GITHUB_OUTPUT"
-          fi
+          test -f site/index.html
+          test -f site/sitemap.xml
+          echo "path=site" >> "$GITHUB_OUTPUT"
+          if [ -f CNAME ] && [ ! -f site/CNAME ]; then cp CNAME site/CNAME; fi
       - name: Normalize image URLs
         run: |
           python3 - <<'PY'
@@ -32,7 +29,7 @@ jobs:
           from urllib.parse import urljoin, urlsplit
           import re
           import xml.etree.ElementTree as ET
-          root_dir = Path('site') if Path('site/index.html').is_file() else Path('.')
+          root_dir = Path('site')
           p = root_dir / 'sitemap.xml'
           xml = p.read_text(encoding='utf-8')
           base = 'https://denimustafa.com/'
@@ -86,7 +83,7 @@ jobs:
                   for src, alt in [('src','alt'), ('data-viewer-src','data-viewer-alt')]:
                       if (tag == 'img' or src == 'data-viewer-src') and a.get(src):
                           self.items[urljoin(base, a[src])] = a.get(alt) or ''
-          root_dir = Path('site') if Path('site/index.html').is_file() else Path('.')
+          root_dir = Path('site')
           marker = 'Dëni Mustafa depicted:'
           count = 0
           for p in sorted(root_dir.rglob('*.html')):
@@ -126,7 +123,7 @@ jobs:
           import json
           import re
           base = 'https://denimustafa.com/'
-          root_dir = Path('site') if Path('site/index.html').is_file() else Path('.')
+          root_dir = Path('site')
           excluded = {'archive-we-were-ready.html', 'archive-the-war-never-stops.html',
                       'archive-corrected.html', 'archive-dis-order.html',
                       'archive-disorder.html', 'archive-time-ahead.html', 'archive-overturn.html'}
@@ -148,6 +145,7 @@ jobs:
                   if not isinstance(author, dict) or author.get('@type') != 'Person' or author.get('name') != 'Dëni Mustafa':
                       return m.group(0)
                   author['@id'] = base + '#person'
+                  author['url'] = base + 'index-info.html'
                   count += 1
                   return m.group(1) + json.dumps(obj, ensure_ascii=False).replace('<', chr(92)+'u003c') + m.group(3)
               updated = pattern.sub(update, html)
