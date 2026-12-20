@@ -40,7 +40,7 @@ jobs:
           python3 - <<'PY'
           from pathlib import Path
           from html.parser import HTMLParser
-          from urllib.parse import urljoin
+          from urllib.parse import urljoin, urlsplit, unquote
           import json
           import re
           base = 'https://denimustafa.com/'
@@ -65,20 +65,22 @@ jobs:
                   for src, alt in [('src','alt'), ('data-viewer-src','data-viewer-alt')]:
                       if (tag == 'img' or src == 'data-viewer-src') and a.get(src):
                           self.items[urljoin(base, a[src])] = a.get(alt) or ''
+          marker = 'Dëni Mustafa (Denis Mustafin) depicted:'
           count = 0
-          for page, files in selected.items():
-              p = Path(page)
-              if not p.is_file():
-                  print(f'::warning::Missing page {page}')
+          for p in sorted(Path('.').rglob('*.html')):
+              if any(part.startswith('.') for part in p.parts):
                   continue
+              page = p.as_posix()
+              files = selected.get(page, [])
               html = p.read_text(encoding='utf-8')
               parser = Images()
               parser.feed(html)
               nodes = []
-              for name in files:
-                  url = base + 'media/files/' + name
-                  if url not in parser.items or not Path('media/files', name).is_file():
-                      print(f'::warning::Missing image {name} on {page}')
+              urls = {base + 'media/files/' + name for name in files}
+              urls.update(url for url, alt in parser.items.items() if alt.startswith(marker))
+              for url in sorted(urls):
+                  if not url.startswith(base + 'media/files/') or url not in parser.items or not Path(unquote(urlsplit(url).path).lstrip('/')).is_file():
+                      print(f'::warning::Missing or unsupported image {url} on {page}')
                       continue
                   node = {'@type':'ImageObject', '@id':url+'#image', 'contentUrl':url,
                           'about':{'@id':person}}
