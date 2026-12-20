@@ -35,6 +35,66 @@ jobs:
           p.write_text(fixed, encoding='utf-8')
           print(f'Validated {len(images)} image URLs')
           PY
+      - name: Identify verified photographs of the artist
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          from html.parser import HTMLParser
+          from urllib.parse import urljoin
+          import json
+          import re
+          base = 'https://denimustafa.com/'
+          person = base + '#person'
+          # Explicitly reviewed subjects only; never infer photographer or artwork creator.
+          selected = {
+              'index-info.html': ['deni-mustafa-denis-mustafin-moscow-2010.jpg'],
+              'archive-poshel-kuda-poshel.html': ['poshel-2010-103205_original.jpg', 'poshel-2010-DSC_1.jpg', 'poshel-2010-DSC_0207-12.jpg'],
+              'archive-marche-preparee.html': ['marche-preparee-03.jpg', 'marche-preparee-04.jpg'],
+              'archive-release-of-gagarin.html': ['release-of-gagarin-08.jpg'],
+              'archive-metrosticker.html': ['metrosticker-01.jpg', 'metrosticker-03.jpg'],
+              'archive-white-on-red.html': ['white-on-red-06.jpg', 'white-on-red-13.jpg'],
+              'archive-k-effect.html': ['k-effect-04.jpg'],
+              'archive-electroautomatica-5.html': ['archive-electroautomatica-5-04.jpg'],
+          }
+          class Images(HTMLParser):
+              def __init__(self):
+                  super().__init__()
+                  self.items = {}
+              def handle_starttag(self, tag, attrs):
+                  a = dict(attrs)
+                  for src, alt in [('src','alt'), ('data-viewer-src','data-viewer-alt')]:
+                      if (tag == 'img' or src == 'data-viewer-src') and a.get(src):
+                          self.items[urljoin(base, a[src])] = a.get(alt) or ''
+          count = 0
+          for page, files in selected.items():
+              p = Path(page)
+              if not p.is_file():
+                  print(f'::warning::Missing page {page}')
+                  continue
+              html = p.read_text(encoding='utf-8')
+              parser = Images()
+              parser.feed(html)
+              nodes = []
+              for name in files:
+                  url = base + 'media/files/' + name
+                  if url not in parser.items or not Path('media/files', name).is_file():
+                      print(f'::warning::Missing image {name} on {page}')
+                      continue
+                  node = {'@type':'ImageObject', '@id':url+'#image', 'contentUrl':url,
+                          'about':{'@id':person}}
+                  if parser.items[url]:
+                      node['description'] = parser.items[url]
+                  nodes.append(node)
+              if not nodes:
+                  continue
+              data = json.dumps({'@context':'https://schema.org','@graph':nodes}, ensure_ascii=False).replace('<', chr(92)+'u003c')
+              block = '<script type="application/ld+json" id="verified-artist-images">'+data+'</script>'
+              html = re.sub(r'<script type="application/ld\+json" id="verified-artist-images">.*?</script>', '', html, flags=re.S)
+              assert '</head>' in html, page
+              p.write_text(html.replace('</head>', block+'\n</head>', 1), encoding='utf-8')
+              count += len(nodes)
+          print(f'Added subject metadata for {count} verified photographs')
+          PY
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
