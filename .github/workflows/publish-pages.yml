@@ -47,6 +47,11 @@ jobs:
           person = base + '#person'
           # Explicitly reviewed subjects only; never infer photographer or artwork creator.
           selected = {
+              "archive-mythorezonance.html": ["mythorezonance-20.jpg"],
+              "archive-shotlist.html": ["shotlist-17.jpg"],
+              "archive-sofia-obituary.html": ["archive-sofia-obituary-01.jpg","archive-sofia-obituary-02.jpg","archive-sofia-obituary-03.jpg"],
+              "archive-the-color-of-my-blood.html": ["archive-the-color-of-my-blood-01.jpg","archive-the-color-of-my-blood-02.jpg","archive-the-color-of-my-blood-03.jpg","archive-the-color-of-my-blood-04.jpg"],
+              "archive-your-crosses.html": ["your-crosses-02.jpg","your-crosses-07.jpg"],
               "archive-14-juillet.html": ["archive-14-juillet-still-01.jpg","archive-14-juillet-still-02.jpg","archive-14-juillet-still-03.jpg","archive-14-juillet-still-04.jpg"],
               "archive-a-flag.html": ["deni-mustafa-a-flag-01.jpg","deni-mustafa-a-flag-02.jpg","deni-mustafa-a-flag-04.jpg","deni-mustafa-a-flag-06.jpg"],
               "archive-a-flag-diary.html": ["deni-mustafa-a-flag-day-01-02.jpg","deni-mustafa-a-flag-02.jpg","deni-mustafa-a-flag-04.jpg","deni-mustafa-a-flag-06.jpg","deni-mustafa-a-flag-day-07-02.jpg","deni-mustafa-a-flag-day-09-singing.jpg"],
