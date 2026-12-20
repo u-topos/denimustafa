@@ -65,7 +65,7 @@ jobs:
                   for src, alt in [('src','alt'), ('data-viewer-src','data-viewer-alt')]:
                       if (tag == 'img' or src == 'data-viewer-src') and a.get(src):
                           self.items[urljoin(base, a[src])] = a.get(alt) or ''
-          marker = 'Dëni Mustafa (Denis Mustafin) depicted:'
+          marker = 'Dëni Mustafa depicted:'
           count = 0
           for p in sorted(Path('.').rglob('*.html')):
               if any(part.startswith('.') for part in p.parts):
