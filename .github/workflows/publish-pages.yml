@@ -1,0 +1,51 @@
+name: Publish site with normalized image sitemap
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Normalize image URLs
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          from urllib.parse import urljoin, urlsplit
+          import re
+          import xml.etree.ElementTree as ET
+          p = Path('sitemap.xml')
+          xml = p.read_text(encoding='utf-8')
+          base = 'https://denimustafa.com/'
+          def normalize(m):
+              value = m.group(1).strip()
+              return '<image:loc>' + urljoin(base, value) + '</image:loc>'
+          fixed = re.sub(r'<image:loc>([^<]+)</image:loc>', normalize, xml)
+          root = ET.fromstring(fixed)
+          images = root.findall('.//{http://www.google.com/schemas/sitemap-image/1.1}loc')
+          assert all(urlsplit(i.text).scheme in ('http','https') and urlsplit(i.text).netloc for i in images)
+          p.write_text(fixed, encoding='utf-8')
+          print(f'Validated {len(images)} image URLs')
+          PY
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: .
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy
+        id: deployment
+        uses: actions/deploy-pages@v4
