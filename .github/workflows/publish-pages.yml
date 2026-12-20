@@ -15,6 +15,16 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Select publication directory
+        id: site_root
+        run: |
+          if [ -f site/index.html ]; then
+            test -f site/sitemap.xml
+            echo "path=site" >> "$GITHUB_OUTPUT"
+            if [ -f CNAME ] && [ ! -f site/CNAME ]; then cp CNAME site/CNAME; fi
+          else
+            echo "path=." >> "$GITHUB_OUTPUT"
+          fi
       - name: Normalize image URLs
         run: |
           python3 - <<'PY'
@@ -22,7 +32,8 @@ jobs:
           from urllib.parse import urljoin, urlsplit
           import re
           import xml.etree.ElementTree as ET
-          p = Path('sitemap.xml')
+          root_dir = Path('site') if Path('site/index.html').is_file() else Path('.')
+          p = root_dir / 'sitemap.xml'
           xml = p.read_text(encoding='utf-8')
           base = 'https://denimustafa.com/'
           def normalize(m):
@@ -75,12 +86,13 @@ jobs:
                   for src, alt in [('src','alt'), ('data-viewer-src','data-viewer-alt')]:
                       if (tag == 'img' or src == 'data-viewer-src') and a.get(src):
                           self.items[urljoin(base, a[src])] = a.get(alt) or ''
+          root_dir = Path('site') if Path('site/index.html').is_file() else Path('.')
           marker = 'Dëni Mustafa depicted:'
           count = 0
-          for p in sorted(Path('.').rglob('*.html')):
+          for p in sorted(root_dir.rglob('*.html')):
               if any(part.startswith('.') for part in p.parts):
                   continue
-              page = p.as_posix()
+              page = p.relative_to(root_dir).as_posix()
               files = selected.get(page, [])
               html = p.read_text(encoding='utf-8')
               parser = Images()
@@ -89,7 +101,7 @@ jobs:
               urls = {base + 'media/files/' + name for name in files}
               urls.update(url for url, alt in parser.items.items() if alt.startswith(marker))
               for url in sorted(urls):
-                  if not url.startswith(base + 'media/files/') or url not in parser.items or not Path(unquote(urlsplit(url).path).lstrip('/')).is_file():
+                  if not url.startswith(base + 'media/files/') or url not in parser.items or not (root_dir / unquote(urlsplit(url).path).lstrip('/')).is_file():
                       print(f'::warning::Missing or unsupported image {url} on {page}')
                       continue
                   node = {'@type':'ImageObject', '@id':url+'#image', 'contentUrl':url,
@@ -114,12 +126,13 @@ jobs:
           import json
           import re
           base = 'https://denimustafa.com/'
+          root_dir = Path('site') if Path('site/index.html').is_file() else Path('.')
           excluded = {'archive-we-were-ready.html', 'archive-the-war-never-stops.html',
                       'archive-corrected.html', 'archive-dis-order.html',
                       'archive-disorder.html', 'archive-time-ahead.html', 'archive-overturn.html'}
           pattern = re.compile(r'(<script\b[^>]*type=["\']application/ld\+json["\'][^>]*>)(.*?)(</script>)', re.S)
           count = 0
-          for p in sorted(Path('.').glob('archive-*.html')):
+          for p in sorted(root_dir.glob('archive-*.html')):
               if p.name in excluded:
                   continue
               html = p.read_text(encoding='utf-8')
@@ -145,7 +158,7 @@ jobs:
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: .
+          path: ${{ steps.site_root.outputs.path }}
   deploy:
     needs: build
     runs-on: ubuntu-latest
