@@ -47,6 +47,11 @@ jobs:
           person = base + '#person'
           # Explicitly reviewed subjects only; never infer photographer or artwork creator.
           selected = {
+              "archive-14-juillet.html": ["archive-14-juillet-still-01.jpg","archive-14-juillet-still-02.jpg","archive-14-juillet-still-03.jpg","archive-14-juillet-still-04.jpg"],
+              "archive-a-flag.html": ["deni-mustafa-a-flag-01.jpg","deni-mustafa-a-flag-02.jpg","deni-mustafa-a-flag-04.jpg","deni-mustafa-a-flag-06.jpg"],
+              "archive-a-flag-diary.html": ["deni-mustafa-a-flag-day-01-02.jpg","deni-mustafa-a-flag-02.jpg","deni-mustafa-a-flag-04.jpg","deni-mustafa-a-flag-06.jpg","deni-mustafa-a-flag-day-07-02.jpg","deni-mustafa-a-flag-day-09-singing.jpg"],
+              "archive-betweenthelines.html": ["archive-betweenthelines-02.jpg","archive-betweenthelines-03.jpg","archive-betweenthelines-04.jpg","archive-betweenthelines-05.jpg","archive-betweenthelines-06.jpg"],
+              "archive-dots-22-dashes-11.html": ["dots22-13.jpg"],
               'index-info.html': ['deni-mustafa-denis-mustafin-moscow-2010.jpg'],
               'archive-poshel-kuda-poshel.html': ['poshel-2010-103205_original.jpg', 'poshel-2010-DSC_1.jpg', 'poshel-2010-DSC_0207-12.jpg'],
               'archive-marche-preparee.html': ['marche-preparee-03.jpg', 'marche-preparee-04.jpg'],
