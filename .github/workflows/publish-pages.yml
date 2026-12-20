@@ -97,6 +97,41 @@ jobs:
               count += len(nodes)
           print(f'Added subject metadata for {count} verified photographs')
           PY
+      - name: Connect archive publication authors to the canonical person
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import json
+          import re
+          base = 'https://denimustafa.com/'
+          excluded = {'archive-we-were-ready.html', 'archive-the-war-never-stops.html',
+                      'archive-corrected.html', 'archive-dis-order.html',
+                      'archive-disorder.html', 'archive-time-ahead.html', 'archive-overturn.html'}
+          pattern = re.compile(r'(<script\b[^>]*type=["\']application/ld\+json["\'][^>]*>)(.*?)(</script>)', re.S)
+          count = 0
+          for p in sorted(Path('.').glob('archive-*.html')):
+              if p.name in excluded:
+                  continue
+              html = p.read_text(encoding='utf-8')
+              def update(m):
+                  global count
+                  try:
+                      obj = json.loads(m.group(2))
+                  except ValueError:
+                      return m.group(0)
+                  if not isinstance(obj, dict) or obj.get('@type') != 'Article':
+                      return m.group(0)
+                  author = obj.get('author')
+                  if not isinstance(author, dict) or author.get('@type') != 'Person' or author.get('name') != 'Dëni Mustafa':
+                      return m.group(0)
+                  author['@id'] = base + '#person'
+                  count += 1
+                  return m.group(1) + json.dumps(obj, ensure_ascii=False).replace('<', chr(92)+'u003c') + m.group(3)
+              updated = pattern.sub(update, html)
+              if updated != html:
+                  p.write_text(updated, encoding='utf-8')
+          print(f'Linked {count} archive publication authors to the canonical Person')
+          PY
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
