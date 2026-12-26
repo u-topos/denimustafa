@@ -2203,10 +2203,16 @@ function requestRatioRender() {
     syncExhibitionFilter();
     $('archiveShuffle').addEventListener('click',()=>{shuffle();render();});
     for(const mode of modes) $('archive'+mode.charAt(0).toUpperCase()+mode.slice(1)+'Mode').addEventListener('click',()=>{state.view=mode;render();});
-    window.addEventListener('resize',()=>{
-      clearTimeout(resizeTimer);
-      resizeTimer=setTimeout(()=>{if(state.view==='images')render();},100);
-    });
+    let archiveWidth = $('archiveGallery').clientWidth;
+window.addEventListener('resize',()=>{
+  clearTimeout(resizeTimer);
+  resizeTimer=setTimeout(()=>{
+    const width = $('archiveGallery').clientWidth;
+    if(width === archiveWidth) return;
+    archiveWidth = width;
+    if(state.view === 'images') renderPreservingPosition();
+  },100);
+});
     // Palette calculations copied from prototype 08; variables affect this page only.
     const toneSlider=$('archiveBackgroundTone');
     function applyBackgroundTone(value) {
