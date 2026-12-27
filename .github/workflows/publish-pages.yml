@@ -51,6 +51,8 @@ jobs:
           from urllib.parse import urljoin, urlsplit, unquote
           import json
           import re
+          from datetime import date
+          import xml.etree.ElementTree as ET
           base = 'https://denimustafa.com/'
           person = base + '#person'
           # Explicitly reviewed subjects only; never infer photographer or artwork creator.
@@ -85,6 +87,12 @@ jobs:
                           self.items[urljoin(base, a[src])] = a.get(alt) or ''
           root_dir = Path('site')
           marker = 'Dëni Mustafa depicted:'
+          marker_without_colon = 'Dëni Mustafa depicted '
+          # These are actual significant SEO metadata revision dates, not build dates.
+          # A new Publii edit retains its newer lastmod. Do not bump on every deploy.
+          reviewed_images_revision = date(2026, 12, 20)
+          relaxed_marker_revision = date(2026, 12, 27)
+          metadata_revisions = {}
           count = 0
           for p in sorted(root_dir.rglob('*.html')):
               if any(part.startswith('.') for part in p.parts):
@@ -96,7 +104,8 @@ jobs:
               parser.feed(html)
               nodes = []
               urls = {base + 'media/files/' + name for name in files}
-              urls.update(url for url, alt in parser.items.items() if alt.startswith(marker))
+              urls.update(url for url, alt in parser.items.items()
+                          if alt.startswith((marker, marker_without_colon)))
               for url in sorted(urls):
                   if not url.startswith(base + 'media/files/') or url not in parser.items or not (root_dir / unquote(urlsplit(url).path).lstrip('/')).is_file():
                       print(f'::warning::Missing or unsupported image {url} on {page}')
@@ -108,6 +117,10 @@ jobs:
                   nodes.append(node)
               if not nodes:
                   continue
+              if files:
+                  metadata_revisions[page] = reviewed_images_revision
+              if any(parser.items[node['contentUrl']].startswith(marker_without_colon) for node in nodes):
+                  metadata_revisions[page] = relaxed_marker_revision
               data = json.dumps({'@context':'https://schema.org','@graph':nodes}, ensure_ascii=False).replace('<', chr(92)+'u003c')
               block = '<script type="application/ld+json" id="verified-artist-images">'+data+'</script>'
               html = re.sub(r'<script type="application/ld\+json" id="verified-artist-images">.*?</script>', '', html, flags=re.S)
@@ -115,6 +128,43 @@ jobs:
               p.write_text(html.replace('</head>', block+'\n</head>', 1), encoding='utf-8')
               count += len(nodes)
           print(f'Added subject metadata for {count} verified photographs')
+
+          # Update only pages on which verified subject metadata actually exists.
+          # Preserve the XML's other entries, existing image associations, and newer dates.
+          sitemap = root_dir / 'sitemap.xml'
+          xml = sitemap.read_text(encoding='utf-8')
+          before = ET.fromstring(xml)
+          lastmod_updates = 0
+          def reflect_revision(match):
+              global lastmod_updates
+              block = match.group(0)
+              loc = re.search(r'<loc>([^<]+)</loc>', block)
+              if not loc:
+                  return block
+              page = unquote(urlsplit(loc.group(1).strip()).path).lstrip('/')
+              revision = metadata_revisions.get(page)
+              if revision is None:
+                  return block
+              lastmod = re.search(r'<lastmod>([^<]+)</lastmod>', block)
+              if lastmod:
+                  try:
+                      if date.fromisoformat(lastmod.group(1).strip()[:10]) >= revision:
+                          return block
+                  except ValueError:
+                      pass
+                  updated = block[:lastmod.start()] + f'<lastmod>{revision.isoformat()}</lastmod>' + block[lastmod.end():]
+              else:
+                  updated = block[:loc.end()] + f'\n<lastmod>{revision.isoformat()}</lastmod>' + block[loc.end():]
+              lastmod_updates += 1
+              return updated
+          updated_xml = re.sub(r'<url>.*?</url>', reflect_revision, xml, flags=re.S)
+          after = ET.fromstring(updated_xml)
+          sitemap_ns = '{http://www.sitemaps.org/schemas/sitemap/0.9}'
+          image_ns = '{http://www.google.com/schemas/sitemap-image/1.1}'
+          for tag in (sitemap_ns + 'loc', image_ns + 'loc'):
+              assert [n.text for n in before.iter(tag)] == [n.text for n in after.iter(tag)]
+          sitemap.write_text(updated_xml, encoding='utf-8')
+          print(f'Updated lastmod for {lastmod_updates} pages with significant verified subject metadata changes')
           PY
       - name: Connect archive publication authors to the canonical person
         run: |
